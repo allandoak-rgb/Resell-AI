@@ -1,32 +1,11 @@
-"use client";
-
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { PAYMENT_LINKS } from "~/lib/stripe";
 
 export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
 });
 
 function Dashboard() {
-  const [portalLoading, setPortalLoading] = useState(false);
-
-  async function handleManageBilling() {
-    setPortalLoading(true);
-    try {
-      const res = await fetch("/api/stripe/portal", { method: "POST" });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        alert(data.error || "Could not open billing portal");
-      }
-    } catch {
-      alert("Something went wrong. Please try again.");
-    } finally {
-      setPortalLoading(false);
-    }
-  }
-
   return (
     <div className="flex min-h-dvh flex-col">
       <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-md sticky top-0 z-50">
@@ -35,13 +14,6 @@ function Dashboard() {
             Resell AI
           </a>
           <div className="flex items-center gap-3">
-            <button
-              onClick={handleManageBilling}
-              disabled={portalLoading}
-              className="text-sm font-medium text-gray-600 hover:text-gray-900 disabled:opacity-50"
-            >
-              {portalLoading ? "Loading..." : "Billing"}
-            </button>
             <a
               href="/new-listing"
               className="rounded-lg bg-[#FF6B4A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E85D3D] transition-colors"
@@ -65,20 +37,20 @@ function Dashboard() {
                 5 AI-generated listings per month
               </p>
             </div>
-            <div className="text-right">
+            <div className="text-right space-y-2">
               <a
-                href="/#pricing"
-                className="rounded-lg bg-[#FF6B4A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E85D3D] transition-colors"
+                href={PAYMENT_LINKS.pro}
+                className="inline-block rounded-lg bg-[#FF6B4A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E85D3D] transition-colors"
               >
-                Upgrade
+                Upgrade to Pro — $9.99/mo
               </a>
-              <button
-                onClick={handleManageBilling}
-                disabled={portalLoading}
-                className="mt-2 block text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
+              <br />
+              <a
+                href={PAYMENT_LINKS.power}
+                className="text-sm text-gray-500 hover:text-gray-700"
               >
-                {portalLoading ? "Loading..." : "Manage billing →"}
-              </button>
+                Go Power Seller — $19.99/mo →
+              </a>
             </div>
           </div>
         </div>

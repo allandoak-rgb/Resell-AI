@@ -10,7 +10,7 @@ function PricingRedirect() {
   }
   return (
     <div className="flex min-h-dvh items-center justify-center">
-      <p className="text-gray-500">Redirecting...</p>
+      <p className="text-gray-500">Redirecting to pricing...</p>
     </div>
   );
 }
