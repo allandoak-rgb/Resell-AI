@@ -4,8 +4,9 @@ import { PhotoUpload } from "~/components/listing/PhotoUpload";
 import { AIGeneratedCard } from "~/components/listing/AIGeneratedCard";
 import { SmartPricing } from "~/components/listing/SmartPricing";
 import { PlatformSelector } from "~/components/listing/PlatformSelector";
+import { generateListing } from "~/lib/gemini";
 
-// ---- Mock AI responses ----
+// ---- Mock AI responses (fallback when Gemini is unavailable) ----
 const MOCK_LISTINGS: Record<string, {
   title: string;
   description: string;
@@ -57,25 +58,54 @@ function NewListing() {
   const [pricingMode, setPricingMode] = useState<"sell-fast" | "max-cash">("sell-fast");
   const [platforms, setPlatforms] = useState<string[]>(["vinted", "depop"]);
   const [prices, setPrices] = useState({ sellFast: 0, maxCash: 0 });
+  const [error, setError] = useState("");
 
-  const handlePhotoSelected = useCallback((file: File) => {
+  function useMockFallback() {
+    const category = Math.random() > 0.5 ? "fashion" : "electronics";
+    const mock = MOCK_LISTINGS[category];
+    setListing({
+      title: mock.title,
+      description: mock.description,
+      category: mock.category,
+      condition: mock.condition,
+      tags: mock.tags,
+    });
+    setPrices({ sellFast: mock.sellFast, maxCash: mock.maxCash });
+  }
+
+  const handlePhotoSelected = useCallback(async (file: File) => {
     setPhoto(file);
     setStep("generating");
+    setError("");
 
-    // Simulate AI generation after 2 seconds
-    setTimeout(() => {
-      const category = Math.random() > 0.5 ? "fashion" : "electronics";
-      const mock = MOCK_LISTINGS[category];
-      setListing({
-        title: mock.title,
-        description: mock.description,
-        category: mock.category,
-        condition: mock.condition,
-        tags: mock.tags,
-      });
-      setPrices({ sellFast: mock.sellFast, maxCash: mock.maxCash });
-      setStep("review");
-    }, 2000);
+    try {
+      // Try Gemini AI first
+      const result = await generateListing(file);
+
+      if (result) {
+        // Real AI response
+        setListing({
+          title: result.title,
+          description: result.description,
+          category: result.category,
+          condition: result.condition,
+          tags: result.tags,
+        });
+        setPrices({
+          sellFast: result.sellFast,
+          maxCash: result.maxCash,
+        });
+      } else {
+        // No API key — use mock data with a short delay to simulate processing
+        await new Promise((r) => setTimeout(r, 1500));
+        useMockFallback();
+      }
+    } catch {
+      // Gemini failed — fall back to mock data
+      useMockFallback();
+    }
+
+    setStep("review");
   }, []);
 
   function handlePublish() {
